@@ -1,0 +1,358 @@
+<mvc:View controllerName="zcantu.zcablibillind.controller.Dashboard"
+    xmlns:mvc="sap.ui.core.mvc"
+    displayBlock="true"
+    xmlns:fb="sap.ui.comp.filterbar"
+    xmlns:f="sap.f"
+    xmlns:customFilterbar="zcantu.zcablibillind.control.FilterBar"
+    xmlns:smartMultiInput="sap.ui.comp.smartmultiinput"
+    xmlns:cards="sap.f.cards"
+    xmlns:l="sap.ui.layout"
+    xmlns="sap.m"
+    xmlns:viz="sap.viz.ui5.controls"
+    xmlns:viz.feeds="sap.viz.ui5.controls.common.feeds"
+    xmlns:viz.data="sap.viz.ui5.data"
+    xmlns:mc="sap.suite.ui.microchart">
+    <f:DynamicPage headerExpanded="true" id="dynamicPageId" preserveHeaderStateOnScroll="false"
+        busy="{viewModel>/busy}" busyIndicatorDelay="0">
+        <f:header>
+            <f:DynamicPageHeader pinnable="true">
+                <customFilterbar:FilterBar id="filter" persistencyKey="0" search="onFilterSearch"
+                    showClearButton="true" showRestoreButton="true">
+                    <customFilterbar:filterGroupItems>
+
+                        <fb:FilterGroupItem groupName="General"
+                            label="{/#Z_C_BLI_BillingIndicatorType/BusinessUnit/@sap:label}"
+                            labelTooltip="{/#Z_C_BLI_BillingIndicatorType/BusinessUnit/@sap:label}"
+                            mandatory="false" name="BusinessUnitFilterGroup"
+                            visibleInFilterBar="true">
+                            <fb:control>
+                                <smartMultiInput:SmartMultiInput
+                                    entitySet="Z_C_BLI_BillingIndicator" id="BusinessUnitFilter"
+                                    mandatory="false" supportRanges="true"
+                                    textLabel="{/#Z_C_BLI_BillingIndicatorType/BusinessUnit/@sap:label}"
+                                    value="{filter>BusinessUnit}"
+                                    initialise="onBusinessUnitFilterInitialized" />
+                            </fb:control>
+                        </fb:FilterGroupItem>
+
+                        <fb:FilterGroupItem groupName="General"
+                            label="{/#Z_C_BLI_BillingIndicatorType/SalesOffice/@sap:label}"
+                            labelTooltip="{/#Z_C_BLI_BillingIndicatorType/SalesOffice/@sap:label}"
+                            mandatory="false" name="SalesOfficeFilterGroup"
+                            visibleInFilterBar="true">
+                            <fb:control>
+                                <smartMultiInput:SmartMultiInput
+                                    entitySet="Z_C_BLI_BillingIndicator" id="SalesOfficeFilter"
+                                    mandatory="false" supportRanges="true"
+                                    textLabel="{/#Z_C_BLI_BillingIndicatorType/SalesOffice/@sap:label}"
+                                    value="{filter>SalesOffice}" />
+                            </fb:control>
+                        </fb:FilterGroupItem>
+
+                        <fb:FilterGroupItem groupName="General"
+                            label="{/#Z_C_BLI_BillingIndicatorType/CompanyCode/@sap:label}"
+                            labelTooltip="{/#Z_C_BLI_BillingIndicatorType/CompanyCode/@sap:label}"
+                            mandatory="false" name="CompanyCodeFilterGroup"
+                            visibleInFilterBar="true">
+                            <fb:control>
+                                <smartMultiInput:SmartMultiInput
+                                    entitySet="Z_C_BLI_BillingIndicator" id="CompanyCodeFilter"
+                                    mandatory="false" supportRanges="true"
+                                    textLabel="{/#Z_C_BLI_BillingIndicatorType/CompanyCode/@sap:label}"
+                                    value="{filter>CompanyCode}" />
+                            </fb:control>
+                        </fb:FilterGroupItem>
+
+                        <fb:FilterGroupItem groupName="General"
+                            label="{/#Z_C_BLI_BillingIndicatorType/Plant/@sap:label}"
+                            labelTooltip="{/#Z_C_BLI_BillingIndicatorType/Plant/@sap:label}"
+                            mandatory="false" name="PlantFilterGroup" visibleInFilterBar="true">
+                            <fb:control>
+                                <smartMultiInput:SmartMultiInput
+                                    entitySet="Z_C_BLI_BillingIndicator" id="PlantFilter"
+                                    mandatory="false" supportRanges="true"
+                                    textLabel="{/#Z_C_BLI_BillingIndicatorType/Plant/@sap:label}"
+                                    value="{filter>Plant}" />
+                            </fb:control>
+                        </fb:FilterGroupItem>
+
+                        <fb:FilterGroupItem groupName="General"
+                            name="creationDateFilterGroup"
+                            label="{/#Z_C_BLI_BillingIndicatorType/BillingDate/@sap:label}"
+                            labelTooltip="{/#Z_C_BLI_BillingIndicatorType/BillingDate/@sap:label}"
+                            visibleInFilterBar="true" mandatory="false">
+                            <fb:control>
+                                <DateRangeSelection id="BillingDateFilter" />
+                            </fb:control>
+                        </fb:FilterGroupItem>
+
+                        <fb:FilterGroupItem groupName="General"
+                            groupTitle="{i18n>filterGeneralGroupTitle}"
+                            name="autoRefreshFilterGroup"
+                            label="{i18n>autoRefresh}"
+                            labelTooltip="{i18n>autoRefresh}"
+                            visibleInFilterBar="true" mandatory="false">
+                            <fb:control>
+                                <Switch id="autoRefreshSwitch" state="{viewModel>/autoRefresh}"
+                                    customTextOn="{i18n>yes}" customTextOff="{i18n>no}"
+                                    change="onUpdateFilterForAutoRefresh" />
+                            </fb:control>
+                        </fb:FilterGroupItem>
+
+                    </customFilterbar:filterGroupItems>
+                </customFilterbar:FilterBar>
+            </f:DynamicPageHeader>
+        </f:header>
+
+        <f:content>
+
+            <FlexBox items="{ path: 'BillingInd>/BillingSumByBU' }" justifyContent="SpaceBetween"
+                alignItems="Center" wrap="Wrap" width="100%">
+
+                <items>
+                    <FlexBox justifyContent="Center" alignItems="Center"
+                        class="sapUiSmallMarginBegin sapUiSmallMarginBottom sapUiLargeMarginEnd ">
+                        <f:Card>
+                            <f:content>
+                                <VBox width="100%" class="sapUiSmallMargin "
+                                    justifyContent="SpaceBetween"
+                                    alignItems="Center">
+
+                                    <!-- Header Block-->
+
+                                    <f:Card width="15em"
+                                        class="sapUiSmallMarginBottom ">
+                                        <f:content>
+                                            <FlexBox
+                                                justifyContent="SpaceAround" alignItems="Center"
+                                                width="100%"
+                                                height="4em">
+                                                <Title
+                                                    text="{BillingInd>BusinessUnit}"
+                                                    level="{viewModel>/titleStyle}"
+                                                    titleStyle="{viewModel>/titleStyle}" />
+                                            </FlexBox>
+                                        </f:content>
+                                    </f:Card>
+
+                                    <HBox alignItems="Center">
+                                        <VBox width="100%" justifyContent="SpaceBetween"
+                                            alignItems="Start">
+                                            <f:Card width="15em">
+                                                <f:content>
+                                                    <FlexBox
+                                                        justifyContent="Center" alignItems="Center"
+                                                        height="5em"
+                                                        direction="Column" width="100%">
+
+                                                        <Title
+                                                            text="{i18n>MonthlyRevenue}"
+                                                            level="H4"
+                                                            titleStyle="H4" />
+                                                        <FlexBox direction="Row">
+
+                                                            <Title
+                                                                text="R$"
+                                                                wrapping="true"
+                                                                level="H2"
+                                                                titleStyle="H2"
+                                                                class="MonthlyRevenueStyle" />
+                                                            <Title
+                                                                text="{ path: 'BillingInd>MonthlyRevenue',
+                                                    type: 'sap.ui.model.type.Float'}"
+                                                                wrapping="true"
+                                                                level="H2"
+                                                                titleStyle="H2"
+                                                                class="MonthlyRevenueStyle" />
+                                                        </FlexBox>
+                                                    </FlexBox>
+                                                </f:content>
+                                            </f:Card>
+
+                                            <VBox width="100%" justifyContent="SpaceBetween"
+                                                alignItems="Start" class="sapUiTinyMarginTop">
+                                                <f:Card width="15em">
+                                                    <f:content>
+                                                        <FlexBox
+                                                            justifyContent="Center"
+                                                            alignItems="Center"
+                                                            height="5em"
+                                                            direction="Column" width="100%">
+
+                                                            <Title
+                                                                text="{i18n>DailyBilling}"
+                                                                level="H4"
+                                                                titleStyle="H4" />
+
+                                                            <FlexBox direction="Row">
+
+                                                                <Title
+                                                                    text="R$"
+                                                                    wrapping="true"
+                                                                    level="H2"
+                                                                    titleStyle="H2"
+                                                                    class="DailyReturnsStyle" />
+
+                                                                <Title
+                                                                    text="{ path: 'BillingInd>DailyBilling',
+                                                    type: 'sap.ui.model.type.Float'}"
+                                                                    wrapping="true"
+                                                                    level="H2"
+                                                                    titleStyle="H2"
+                                                                    class="DailyReturnsStyle" />
+                                                            </FlexBox>
+                                                        </FlexBox>
+                                                    </f:content>
+                                                </f:Card>
+                                            </VBox>
+
+                                            <VBox width="100%" justifyContent="SpaceBetween"
+                                                alignItems="Start" class="sapUiTinyMarginTop">
+                                                <f:Card width="15em">
+                                                    <f:content>
+                                                        <FlexBox
+                                                            justifyContent="Center"
+                                                            alignItems="Center"
+                                                            height="5em"
+                                                            direction="Column" width="100%">
+
+                                                            <Title
+                                                                text="{i18n>DailyRevenue}"
+                                                                level="H4"
+                                                                titleStyle="H4" />
+
+                                                            <FlexBox direction="Row">
+
+                                                                <Title
+                                                                    text="R$"
+                                                                    wrapping="true"
+                                                                    level="H2"
+                                                                    titleStyle="H2"
+                                                                    class="DailyRevenueStyle" />
+
+                                                                <Title
+                                                                    text="{ path: 'BillingInd>DailyRevenue',
+                                                                           type: 'sap.ui.model.type.Float'}"
+                                                                    wrapping="true"
+                                                                    level="H2"
+                                                                    titleStyle="H2"
+                                                                    class="DailyRevenueStyle" />
+                                                            </FlexBox>
+                                                        </FlexBox>
+                                                    </f:content>
+                                                </f:Card>
+                                            </VBox>
+
+                                            <VBox width="100%" justifyContent="SpaceBetween"
+                                                alignItems="Start" class="sapUiTinyMarginTop">
+                                                <f:Card width="15em">
+                                                    <f:content>
+                                                        <FlexBox
+                                                            justifyContent="Center"
+                                                            alignItems="Center"
+                                                            height="5em"
+                                                            direction="Column" width="100%">
+
+                                                            <Title
+                                                                text="{i18n>TotalToday}"
+                                                                level="H4"
+                                                                titleStyle="H4" />
+
+                                                            <FlexBox direction="Row">
+
+                                                                <Title
+                                                                    text="R$"
+                                                                    wrapping="true"
+                                                                    level="H2"
+                                                                    titleStyle="H2"
+                                                                    class="TotalStyle" />
+
+
+                                                                <Title
+                                                                    text="{ path: 'BillingInd>TotalToday',
+                                                    type: 'sap.ui.model.type.Float'}"
+                                                                    wrapping="true"
+                                                                    level="H2"
+                                                                    titleStyle="H2"
+                                                                    class="TotalStyle" />
+                                                            </FlexBox>
+                                                        </FlexBox>
+                                                    </f:content>
+                                                </f:Card>
+                                            </VBox>
+
+
+                                        </VBox>
+
+                                        <FlexBox class="sapUiSmallMarginBegin">
+                                            <viz:VizFrame id="idVizFrame" legendVisible="false"
+                                                vizType='line'
+                                                width="30em" height="20em">
+                                                <viz:dataset>
+                                                    <viz.data:FlattenedDataset
+                                                        data="{BillingInd>TotalBillDaily}">
+                                                        <viz.data:dimensions>
+                                                            <viz.data:DimensionDefinition
+                                                                name="Date"
+                                                                value="{Date}" />
+                                                        </viz.data:dimensions>
+                                                        <viz.data:measures>
+                                                            <viz.data:MeasureDefinition
+                                                                name="TotalValue"
+                                                                value="{TotalValue}" />
+                                                        </viz.data:measures>
+                                                    </viz.data:FlattenedDataset>
+                                                </viz:dataset>
+
+                                                <viz:feeds>
+                                                    <viz.feeds:FeedItem id='valueAxisFeed'
+                                                        uid="valueAxis"
+                                                        type="Measure"
+                                                        values="TotalValue" />
+                                                    <viz.feeds:FeedItem id='categoryAxisFeed'
+                                                        uid="categoryAxis"
+                                                        type="Dimension"
+                                                        values="Date" />
+                                                </viz:feeds>
+                                            </viz:VizFrame>
+                                        </FlexBox>
+                                    </HBox>
+
+                                    <VBox width="100%" justifyContent="SpaceBetween"
+                                        alignItems="Start" class="sapUiTinyMarginTop">
+                                        <FlexBox direction="Column" justifyContent="Center"
+                                            alignItems="Center">
+                                            <Title id="idTitleVizMicroChart" />
+                                            <mc:LineMicroChart
+                                                id="idVizMicroChart"
+                                                width="15em"
+                                                showPoints="true"
+                                                leftTopLabel="{ path: 'BillingInd>LeftTopLabel',
+                                                          type: 'sap.ui.model.type.Float'}"
+                                                leftBottomLabel="{BillingInd>LeftBottomLabel}"
+                                                rightTopLabel="{ path: 'BillingInd>RightTopLabel',
+                                                          type: 'sap.ui.model.type.Float'}"
+                                                rightBottomLabel="{BillingInd>RightBottomLabel}">
+
+                                                <mc:lines>
+                                                    <mc:LineMicroChartLine
+                                                        points="{BillingInd>TotalBillDailyViz}">
+                                                        <mc:points>
+                                                            <mc:LineMicroChartPoint
+                                                                x="{BillingInd>x}"
+                                                                y="{BillingInd>y}" />
+                                                        </mc:points>
+                                                    </mc:LineMicroChartLine>
+                                                </mc:lines>
+                                            </mc:LineMicroChart>
+                                        </FlexBox>
+                                    </VBox>
+                                </VBox>
+                            </f:content>
+                        </f:Card>
+                    </FlexBox>
+                </items>
+            </FlexBox>
+        </f:content>
+    </f:DynamicPage>
+</mvc:View>
