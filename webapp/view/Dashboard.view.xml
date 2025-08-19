@@ -106,6 +106,14 @@
 
         <f:content>
 
+<VBox width="100%" renderType="Bare">
+    <l:HorizontalLayout width="100%">
+      <Label class="sapUiSmallMarginEnd sapUiSmallMarginBottom" text="{i18n>lastSearchDateTimeLabel}"
+             visible="{viewModel>/lastSearchDateVisible}" />
+      <Text text="{ path: 'viewModel>/lastSearchDate', type: 'sap.ui.model.type.DateTime', formatOptions: { style: 'medium' } }"/>
+    </l:HorizontalLayout>
+
+
             <FlexBox items="{ path: 'BillingInd>/BillingSumByBU' }" justifyContent="SpaceBetween"
                 alignItems="Center" wrap="Wrap" width="100%">
 
@@ -353,6 +361,7 @@
                     </FlexBox>
                 </items>
             </FlexBox>
+            </VBox>
         </f:content>
     </f:DynamicPage>
 </mvc:View>

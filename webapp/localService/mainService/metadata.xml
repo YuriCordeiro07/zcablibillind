@@ -27,12 +27,14 @@
                 <Property Name="DocumentCategory" Type="Edm.String" MaxLength="4" sap:label="Ctg.documento SD" sap:quickinfo="Categoria de documento SD"/>
                 <Property Name="BillingStatus" Type="Edm.String" MaxLength="1" sap:display-format="UpperCase" sap:label="Status" sap:quickinfo="Status de faturamento SD"/>
                 <Property Name="BillingDate" Type="Edm.DateTime" Precision="0" sap:display-format="Date" sap:label="Data do faturamento"/>
-                <Property Name="SalesOffice" Type="Edm.String" MaxLength="4" sap:display-format="UpperCase" sap:label="Escritório de vendas" sap:value-list="fixed-values"/>
-                <Property Name="NetValueConv" Type="Edm.Decimal" Precision="17" Scale="3"/>
+                <Property Name="SalesOffice" Type="Edm.String" MaxLength="4" sap:display-format="UpperCase" sap:text="to_SalesOfficeVHP/SalesOfficeName" sap:label="Escritório de vendas" sap:value-list="standard"/>
+                <Property Name="NetValueConv" Type="Edm.Decimal" Precision="16" Scale="3" sap:label="Valor líquido" sap:quickinfo="Valor líquido na moeda do documento"/>
                 <Property Name="BusinessUnit" Type="Edm.String" MaxLength="30" sap:display-format="UpperCase" sap:label="Unidade de negócio" sap:quickinfo="Indicador de faturamento: Unidade de negócio" sap:sortable="false" sap:filterable="false" sap:value-list="fixed-values"/>
                 <Property Name="CompanyCode" Type="Edm.String" MaxLength="4" sap:display-format="UpperCase" sap:text="to_CompanyCode/CompanyName" sap:label="Empresa" sap:value-list="standard"/>
                 <Property Name="Plant" Type="Edm.String" MaxLength="4" sap:display-format="UpperCase" sap:text="to_T001W/NamePlant" sap:label="Centro" sap:quickinfo="Centro (próprio ou externo)" sap:value-list="standard"/>
                 <Property Name="DocCategory" Type="Edm.String" MaxLength="4" sap:label="Ctg.documento SD" sap:quickinfo="Categoria de documento SD"/>
+                <Property Name="EntryTime" Type="Edm.Time" Precision="0" sap:label="Hora registro" sap:quickinfo="Hora do registro"/>
+                <Property Name="waerk" Type="Edm.String" MaxLength="5" sap:label="Moeda do documento" sap:quickinfo="Moeda do documento SD" sap:semantics="currency-code"/>
                 <NavigationProperty Name="to_BunissesUnitVHP" Relationship="ZGWCA_BLI_BILLINGINDICATOR_SRV.assoc_7B35534041D550A120D9E2D798E99FA5" FromRole="FromRole_assoc_7B35534041D550A120D9E2D798E99FA5" ToRole="ToRole_assoc_7B35534041D550A120D9E2D798E99FA5"/>
                 <NavigationProperty Name="to_CompanyCode" Relationship="ZGWCA_BLI_BILLINGINDICATOR_SRV.assoc_5CA3BDED21C76BDD40C325A916232B02" FromRole="FromRole_assoc_5CA3BDED21C76BDD40C325A916232B02" ToRole="ToRole_assoc_5CA3BDED21C76BDD40C325A916232B02"/>
                 <NavigationProperty Name="to_SalesOfficeVHP" Relationship="ZGWCA_BLI_BILLINGINDICATOR_SRV.assoc_1E0F01F4BEC8609B9338E08C602F3AFA" FromRole="FromRole_assoc_1E0F01F4BEC8609B9338E08C602F3AFA" ToRole="ToRole_assoc_1E0F01F4BEC8609B9338E08C602F3AFA"/>
@@ -80,6 +82,14 @@
             <Association Name="assoc_1E0F01F4BEC8609B9338E08C602F3AFA" sap:content-version="1">
                 <End Type="ZGWCA_BLI_BILLINGINDICATOR_SRV.Z_C_BLI_BillingIndicatorType" Multiplicity="1" Role="FromRole_assoc_1E0F01F4BEC8609B9338E08C602F3AFA"/>
                 <End Type="ZGWCA_BLI_BILLINGINDICATOR_SRV.Z_I_SalesOfficeVHPType" Multiplicity="1" Role="ToRole_assoc_1E0F01F4BEC8609B9338E08C602F3AFA"/>
+                <ReferentialConstraint>
+                    <Principal Role="ToRole_assoc_1E0F01F4BEC8609B9338E08C602F3AFA">
+                        <PropertyRef Name="SalesOffice"/>
+                    </Principal>
+                    <Dependent Role="FromRole_assoc_1E0F01F4BEC8609B9338E08C602F3AFA">
+                        <PropertyRef Name="SalesOffice"/>
+                    </Dependent>
+                </ReferentialConstraint>
             </Association>
             <Association Name="assoc_DAE02CACBCCBF44EC4C88FCC7337EB26" sap:content-version="1">
                 <End Type="ZGWCA_BLI_BILLINGINDICATOR_SRV.Z_C_BLI_BillingIndicatorType" Multiplicity="1" Role="FromRole_assoc_DAE02CACBCCBF44EC4C88FCC7337EB26"/>
@@ -131,14 +141,17 @@
             <Annotations Target="ZGWCA_BLI_BILLINGINDICATOR_SRV.Z_C_BLI_BillingIndicatorType/SalesOffice" xmlns="http://docs.oasis-open.org/odata/ns/edm">
                 <Annotation Term="Common.ValueList">
                     <Record>
-                        <PropertyValue Property="Label" String="Value help unidade de negocio"/>
-                        <PropertyValue Property="CollectionPath" String="Z_I_BLI_BunissesUnitVHP"/>
+                        <PropertyValue Property="Label" String="Escritório de venda - Value Help"/>
+                        <PropertyValue Property="CollectionPath" String="Z_I_SalesOfficeVHP"/>
                         <PropertyValue Property="SearchSupported" Bool="true"/>
                         <PropertyValue Property="Parameters">
                             <Collection>
                                 <Record Type="Common.ValueListParameterInOut">
-                                    <PropertyValue Property="LocalDataProperty" PropertyPath="BusinessUnit"/>
-                                    <PropertyValue Property="ValueListProperty" String="name"/>
+                                    <PropertyValue Property="LocalDataProperty" PropertyPath="SalesOffice"/>
+                                    <PropertyValue Property="ValueListProperty" String="SalesOffice"/>
+                                </Record>
+                                <Record Type="Common.ValueListParameterDisplayOnly">
+                                    <PropertyValue Property="ValueListProperty" String="SalesOfficeName"/>
                                 </Record>
                             </Collection>
                         </PropertyValue>
@@ -236,8 +249,8 @@
                     </Record>
                 </Annotation>
             </Annotations>
-            <atom:link rel="self" href="https://dev.sap.cantustore.com.br:44380/sap/opu/odata/sap/ZGWCA_BLI_BILLINGINDICATOR_SRV/$metadata" xmlns:atom="http://www.w3.org/2005/Atom"/>
-            <atom:link rel="latest-version" href="https://dev.sap.cantustore.com.br:44380/sap/opu/odata/sap/ZGWCA_BLI_BILLINGINDICATOR_SRV/$metadata" xmlns:atom="http://www.w3.org/2005/Atom"/>
+            <atom:link rel="self" href="https://vhctude1ci.sap.cantustore.com.br:44300/sap/opu/odata/sap/ZGWCA_BLI_BILLINGINDICATOR_SRV/$metadata" xmlns:atom="http://www.w3.org/2005/Atom"/>
+            <atom:link rel="latest-version" href="https://vhctude1ci.sap.cantustore.com.br:44300/sap/opu/odata/sap/ZGWCA_BLI_BILLINGINDICATOR_SRV/$metadata" xmlns:atom="http://www.w3.org/2005/Atom"/>
         </Schema>
     </edmx:DataServices>
 </edmx:Edmx>
