@@ -19,36 +19,42 @@ sap.ui.define([
                 this._SettingsGraphic();
             },
 
-            _SettingsGraphic: function () {
-                const oDateFormat = sap.ui.core.format.DateFormat.getDateInstance({
-                    pattern: "MMMM/yyyy",
-                    UTC: true
-                });
+            onBusinessUnitFilterInitialized: function (oEvent) {
 
-                const currrentMonth = oDateFormat.format(new Date());
+                let filter = this.getView().byId("BusinessUnitFilter")
 
-                this.byId("idTitleVizMicroChart").setText(this.getText("GraphicName") + ' ' + currrentMonth.charAt(0).toUpperCase() + currrentMonth.slice(1));
+                let aInitialBusinessUnit = ["B2B", "B2C", "B2FLEET", "OHT", "SPI", "SPU", "SPX"]
+                filter._oMultiComboBox.setSelectedKeys(aInitialBusinessUnit)
 
-                this.getView().byId("idVizFrame").setVizProperties({
-                    valueAxis: {
-                        title: {
-                            visible: false
-                        }
-                    },
-                    categoryAxis: {
-                        title: {
-                            visible: false
-                        }
-                    },
-                    plotArea: {
-                        dataLabel: {
-                            visible: false,
-                        },
-                        colorPalette: ["#480887"]
-                    },
-                    title: {
-                        visible: true,
-                        text: this.getText("GraphicName") + ' ' + currrentMonth.charAt(0).toUpperCase() + currrentMonth.slice(1),
+            },
+
+            onFilterSearch: function (oEvent) {
+                var that = this;
+                let aFilter = this._getFilters();
+                let aFilterViz = this._getFiltersViz();
+
+                this.getModel("viewModel").setProperty("/lastSearchDate", new Date())
+                this.getModel("viewModel").setProperty("/lastSearchDateVisible", true)
+
+                this.getView().getModel("viewModel").setProperty("/busy", true)
+
+                let bState = this.getView().byId("autoRefreshSwitch").getState();
+                if (bState) {
+                    this._startAutomaticSearchInterval()
+                }
+
+                this.getView().getModel().read("/Z_C_BLI_BillingIndicator", {
+                    filters: aFilter,
+                    success: function (oData) {
+                        that._fillBillingByBU(oData.results);
+                    }
+                })
+
+                this.getView().getModel().read("/Z_C_BLI_BillingIndicator", {
+                    filters: aFilterViz,
+                    success: function (oData) {
+                        that.getView().getModel("viewModel").setProperty("/busy", false)
+                        that._fillBillingVizByBU(oData.results);
                     }
                 })
 
@@ -89,78 +95,6 @@ sap.ui.define([
                 }), "BillingInd")
             },
 
-            onFilterSearch: function (oEvent) {
-                var that = this;
-                let aFilter = this._getFilters();
-
-                this.getModel("viewModel").setProperty("/lastSearchDate", new Date())
-                this.getModel("viewModel").setProperty("/lastSearchDateVisible", true)
-
-                this.getView().getModel("viewModel").setProperty("/busy", true)
-
-                let bState = this.getView().byId("autoRefreshSwitch").getState();
-                if (bState) {
-                    this._startAutomaticSearchInterval()
-                }
-
-                this.getView().getModel().read("/Z_C_BLI_BillingIndicator", {
-                    filters: aFilter,
-                    success: function (oData) {
-                        that.getView().getModel("viewModel").setProperty("/busy", false)
-                        that._fillBillingByBU(oData.results);
-                    }
-                })
-            },
-
-            onBusinessUnitFilterInitialized: function (oEvent) {
-
-                let filter = this.getView().byId("BusinessUnitFilter")
-
-                let aInitialBusinessUnit = ["B2B", "B2C", "B2FLEET", "OHT", "SPI", "SPU", "SPX"]
-                filter._oMultiComboBox.setSelectedKeys(aInitialBusinessUnit)
-
-            },
-
-            _startAutomaticSearchInterval: function () {
-                var self = this;
-                var bintervalStarted = self.getView().getModel("viewModel").getProperty("/intervalSearchStarted")
-
-                if (!bintervalStarted) {
-                    self.getView().getModel("viewModel").setProperty("/intervalSearchStarted", true)
-                    this.searchIntervalHandle = setInterval(function () {
-                        self.onFilterSearch()
-                    }, 300000);
-                }
-            },
-
-            _getFilters: function () {
-                let aFilter = [];
-                let aFiltersBlock = [];
-                let oDateTo = new Date();
-                let oDateFrom = this._GetDateFrom(); //new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-
-                this.pushGenericControlFilter("CompanyCodeFilter", aFiltersBlock);
-                this.pushGenericControlFilter("PlantFilter", aFiltersBlock);
-                this.pushGenericControlFilter("SalesOfficeFilter", aFiltersBlock);
-                //this.pushDateControlFilter("BillingDateFilter", "BillingDate", aFiltersBlock);
-                aFiltersBlock.push(new Filter("BillingDate", FilterOperator.BT, oDateFrom, oDateTo))
-                aFilter.push(new Filter(aFiltersBlock, true));
-
-                return aFilter;
-            },
-
-            _GetDateFrom: function () {
-                let aFiltersBlock = [];
-                let oDateFrom = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-                this.pushDateControlFilter("BillingDateFilter", "BillingDate", aFiltersBlock)
-                if (aFiltersBlock[0].aFilters[0].oValue1 < oDateFrom) {
-                    oDateFrom = aFiltersBlock[0].aFilters[0].oValue1;
-                }
-
-                return oDateFrom
-
-            },
-
             _initDateFilter: function () {
 
                 const oFormatDate = DateFormat.getDateTimeInstance({
@@ -168,13 +102,47 @@ sap.ui.define([
                 });
 
                 let oDateTo = new Date();
+                const oDateFrom = new Date(new Date().setDate(1));
 
                 let deliveryCreatedOn = this.getView().byId("BillingDateFilter")
                 deliveryCreatedOn.setValue(oFormatDate.format(oDateTo))
+
+                let deliveryCreatedOnViz = this.getView().byId("BillingDateVizFilter")
+                deliveryCreatedOnViz.setValue(oFormatDate.format(oDateFrom))
+                deliveryCreatedOnViz.setSecondDateValue(oDateTo)
+
+
+            },
+
+            _SettingsGraphic: function () {
+
+                this._ChangeTextTitleGrafic(new Date(), false);
+
+                this.getView().byId("idVizFrame").setVizProperties({
+                    valueAxis: {
+                        title: {
+                            visible: false
+                        }
+                    },
+                    categoryAxis: {
+                        title: {
+                            visible: false
+                        }
+                    },
+                    plotArea: {
+                        dataLabel: {
+                            visible: false,
+                        },
+                        colorPalette: ["#480887"]
+                    },
+                    title: {
+                        visible: true,
+                    }
+                })
+
             },
 
             _fillBillingByBU: function (aBillingByBU) {
-                const oDevice = this.getOwnerComponent().getModel("device")
                 this.getModel("BillingInd").setProperty("/BillingSumByBU", null)
 
                 let aBillingSumByBU = [];
@@ -194,57 +162,184 @@ sap.ui.define([
                     BillingSumByBU.DailyRevenue = this._getDailyRevenue(aBillingFilterBU, BussinessUnit);
                     BillingSumByBU.DailyBilling = this._getDailyBilling(aBillingFilterBU, BussinessUnit);
                     BillingSumByBU.TotalToday = this._getTotalToday(BillingSumByBU.DailyRevenue, BillingSumByBU.DailyBilling);
-                    BillingSumByBU.MonthlyRevenue = this._getMonthlyRevenue(aBillingFilterBU, BussinessUnit);
-
-                    BillingSumByBU.TotalBillDaily = this._getTotalBillDaily(aBillingFilterBU, BussinessUnit);
-
-                    if (oDevice.getData().system.phone) {
-                        BillingSumByBU.TotalBillDailyViz = this._fillTotalBillDailyViz(BillingSumByBU.TotalBillDaily);
-
-                        BillingSumByBU.LeftBottomLabel = BillingSumByBU.TotalBillDaily[0].Date;
-                        BillingSumByBU.LeftTopLabel = BillingSumByBU.TotalBillDaily[0].TotalValue;
-
-                        let legthTotalBillDaily = BillingSumByBU.TotalBillDaily.length - 1;
-                        BillingSumByBU.RightBottomLabel = BillingSumByBU.TotalBillDaily[legthTotalBillDaily].Date;
-                        BillingSumByBU.RightTopLabel = BillingSumByBU.TotalBillDaily[legthTotalBillDaily].TotalValue;
-                        BillingSumByBU.MaxYValue = Math.max(...BillingSumByBU.TotalBillDaily.map(TotalBillDay => TotalBillDay.TotalValue));
-                        BillingSumByBU.MaxXValue = legthTotalBillDaily;
-                        BillingSumByBU.MinXValue = 0;
-                        BillingSumByBU.MinYValue = Math.min(...BillingSumByBU.TotalBillDaily.map(TotalBillDay => TotalBillDay.TotalValue));
-
-                    }
 
                     aBillingSumByBU.push(BillingSumByBU)
 
                 })
 
-                this._CalcTotalMonth(aBillingSumByBU, aBillingFilterBU);
+                if (aBillingSumByBU.length > 0) {
+                    this._CalcTotalMonth(aBillingSumByBU);
+                }
 
-                aBillingSumByBU = aBillingSumByBU.sort((a, b) => {
+                this.getModel("BillingInd").setProperty("/BillingSumByBU", aBillingSumByBU)
+            },
+
+            _fillBillingVizByBU: function (aBillingByBU) {
+                const oDevice = this.getOwnerComponent().getModel("device")
+
+                let BillingDateViz = this._GetBillingDateViz();
+
+                if (BillingDateViz.DateFrom.getMonth() == BillingDateViz.DateTo.getMonth()) {
+                    this._ChangeTextTitleGrafic(BillingDateViz.DateTo, false);
+                } else {
+                    this._ChangeTextTitleGrafic(BillingDateViz.DateTo, true);
+                }
+
+                let aBillingSumByBUViz = [];
+
+                let aBillingFilterBU = this._getBillingByBU(aBillingByBU)
+
+                aBillingFilterBU = this._convDateBillingFilterBU(aBillingFilterBU);
+
+                let aBussinessUnit = [...new Set(aBillingFilterBU.map(BillingFilterBU => BillingFilterBU.BusinessUnit))];
+
+                aBussinessUnit.forEach(BussinessUnit => {
+
+                    let BillingSumByBUViz = {}
+
+                    BillingSumByBUViz.BusinessUnit = BussinessUnit;
+
+                    BillingSumByBUViz.DailyRevenue = 0;
+                    BillingSumByBUViz.DailyBilling = 0;
+                    BillingSumByBUViz.TotalToday = 0;
+                    BillingSumByBUViz.MonthlyRevenue = this._getMonthlyRevenue(aBillingFilterBU, BussinessUnit);
+
+                    BillingSumByBUViz.TotalBillDaily = this._getTotalBillDaily(aBillingFilterBU, BussinessUnit);
+
+                    if (oDevice.getData().system.phone) {
+                        BillingSumByBUViz.TotalBillDailyViz = this._fillTotalBillDailyViz(BillingSumByBUViz.TotalBillDaily);
+
+                        BillingSumByBUViz.LeftBottomLabel = BillingSumByBUViz.TotalBillDaily[0].Date;
+                        BillingSumByBUViz.LeftTopLabel = BillingSumByBUViz.TotalBillDaily[0].TotalValue;
+
+                        let legthTotalBillDaily = BillingSumByBUViz.TotalBillDaily.length - 1;
+                        BillingSumByBUViz.RightBottomLabel = BillingSumByBUViz.TotalBillDaily[legthTotalBillDaily].Date;
+                        BillingSumByBUViz.RightTopLabel = BillingSumByBUViz.TotalBillDaily[legthTotalBillDaily].TotalValue;
+                        BillingSumByBUViz.MaxYValue = Math.max(...BillingSumByBUViz.TotalBillDaily.map(TotalBillDay => TotalBillDay.TotalValue));
+                        BillingSumByBUViz.MaxXValue = legthTotalBillDaily;
+                        BillingSumByBUViz.MinXValue = 0;
+                        BillingSumByBUViz.MinYValue = Math.min(...BillingSumByBUViz.TotalBillDaily.map(TotalBillDay => TotalBillDay.TotalValue));
+
+                    }
+
+                    aBillingSumByBUViz.push(BillingSumByBUViz)
+
+                })
+
+                this._CalcTotalMonthViz(aBillingSumByBUViz, aBillingFilterBU);
+
+                let aBillingSumByBU = this.getModel("BillingInd").getProperty("/BillingSumByBU")
+
+                let aBillingSumByBUMerge = this._mergeByKey('BusinessUnit', aBillingSumByBUViz, aBillingSumByBU);
+
+                aBillingSumByBUMerge = aBillingSumByBUMerge.sort((a, b) => {
                     if (a.BusinessUnit == "Total") return -1;
                     if (b.BusinessUnit == "Total") return 1;
                     return a.BusinessUnit.localeCompare(b.BusinessUnit);
                 });
 
-                this.getModel("BillingInd").setProperty("/BillingSumByBU", aBillingSumByBU)
+                this.getModel("BillingInd").setProperty("/BillingSumByBU", aBillingSumByBUMerge)
             },
 
-            _CalcTotalMonth: function (aBillingSumByBU, aBillingFilterBU) {
+            _startAutomaticSearchInterval: function () {
+                var self = this;
+                var bintervalStarted = self.getView().getModel("viewModel").getProperty("/intervalSearchStarted")
 
+                if (!bintervalStarted) {
+                    self.getView().getModel("viewModel").setProperty("/intervalSearchStarted", true)
+                    this.searchIntervalHandle = setInterval(function () {
+                        self.onFilterSearch()
+                    }, 300000);
+                }
+            },
+
+            _getFiltersViz: function () {
+                let aFilter = [];
+                let aFiltersBlock = [];
+
+                this.pushGenericControlFilter("CompanyCodeFilter", aFiltersBlock);
+                this.pushGenericControlFilter("PlantFilter", aFiltersBlock);
+                this.pushGenericControlFilter("SalesOfficeFilter", aFiltersBlock);
+                this.pushDateControlFilter("BillingDateVizFilter", "BillingDate", aFiltersBlock);
+                aFilter.push(new Filter(aFiltersBlock, true));
+
+                return aFilter;
+            },
+
+            _getFilters: function () {
+                let aFilter = [];
+                let aFiltersBlock = [];
+
+                this.pushGenericControlFilter("CompanyCodeFilter", aFiltersBlock);
+                this.pushGenericControlFilter("PlantFilter", aFiltersBlock);
+                this.pushGenericControlFilter("SalesOfficeFilter", aFiltersBlock);
+                this.pushDateControlFilter("BillingDateFilter", "BillingDate", aFiltersBlock);
+                aFilter.push(new Filter(aFiltersBlock, true));
+
+                return aFilter;
+            },
+
+            _ChangeTextTitleGrafic: function (Date, IsSeveralMonths) {
+
+                const oDateFormat = sap.ui.core.format.DateFormat.getDateInstance({
+                    pattern: "MMMM/yyyy",
+                    UTC: true
+                });
+
+                const currrentMonth = oDateFormat.format(Date);
+
+                this.byId("idTitleVizMicroChart").setText(this.getText("GraphicName") + ' ' + currrentMonth.charAt(0).toUpperCase() + currrentMonth.slice(1));
+
+                if (IsSeveralMonths == false) {
+                    this.getView().byId("idVizFrame").setVizProperties({
+                        title: {
+                            text: this.getText("GraphicName") + ' ' + currrentMonth.charAt(0).toUpperCase() + currrentMonth.slice(1),
+                        }
+                    })
+                } else {
+                    this.getView().byId("idVizFrame").setVizProperties({
+                        title: {
+                            text: this.getText("GraphicNameSeveralMonth"),
+                        }
+                    })
+                }
+
+            },
+
+            _GetBillingDateViz: function () {
+                let BillingDateViz = {}
+                let aFiltersBlock = [];
+                this.pushDateControlFilter("BillingDateVizFilter", "BillingDate", aFiltersBlock)
+                BillingDateViz.DateFrom = aFiltersBlock[0].aFilters[0].oValue1;
+                BillingDateViz.DateTo = aFiltersBlock[0].aFilters[0].oValue2;
+
+                return BillingDateViz
+
+            },
+
+            _mergeByKey: function (key, ...arrays) {
+                const map = new Map();
+                for (const arr of arrays) {
+                    for (const item of arr || []) {
+                        const k = item[key];
+                        map.set(k, { ...(map.get(k) || {}), ...item });
+                    }
+                }
+                return [...map.values()];
+            },
+
+            _CalcTotalMonthViz: function (aBillingSumByBU, aBillingFilterBU) {
                 let BillingTotalByBU = {}
 
+                BillingTotalByBU.MonthlyRevenue = 0;
                 BillingTotalByBU.DailyRevenue = 0;
                 BillingTotalByBU.DailyBilling = 0;
                 BillingTotalByBU.TotalToday = 0;
-                BillingTotalByBU.MonthlyRevenue = 0;
 
                 aBillingSumByBU.forEach(BillingSumByBU => {
 
                     BillingTotalByBU.BusinessUnit = this.getText("BusinessUnitTotal");
 
-                    BillingTotalByBU.DailyRevenue = BillingSumByBU.DailyRevenue + BillingTotalByBU.DailyRevenue;
-                    BillingTotalByBU.DailyBilling = BillingSumByBU.DailyBilling + BillingTotalByBU.DailyBilling;
-                    BillingTotalByBU.TotalToday = BillingSumByBU.TotalToday + BillingTotalByBU.TotalToday;
                     BillingTotalByBU.MonthlyRevenue = BillingSumByBU.MonthlyRevenue + BillingTotalByBU.MonthlyRevenue;
 
                 });
@@ -269,20 +364,44 @@ sap.ui.define([
                 }
 
                 aBillingSumByBU.push(BillingTotalByBU);
+            },
+
+            _CalcTotalMonth: function (aBillingSumByBU) {
+
+                let BillingTotalByBU = {}
+
+                BillingTotalByBU.DailyRevenue = 0;
+                BillingTotalByBU.DailyBilling = 0;
+                BillingTotalByBU.TotalToday = 0;
+
+                aBillingSumByBU.forEach(BillingSumByBU => {
+
+                    BillingTotalByBU.BusinessUnit = this.getText("BusinessUnitTotal");
+
+                    BillingTotalByBU.DailyRevenue = BillingSumByBU.DailyRevenue + BillingTotalByBU.DailyRevenue;
+                    BillingTotalByBU.DailyBilling = BillingSumByBU.DailyBilling + BillingTotalByBU.DailyBilling;
+                    BillingTotalByBU.TotalToday = BillingSumByBU.TotalToday + BillingTotalByBU.TotalToday;
+
+                });
+
+                aBillingSumByBU.push(BillingTotalByBU);
 
             },
 
             _getTotalBillDailyTotal: function (aBillingFilterBU) {
                 let aTotalBillDaily = []
 
-                let DaysByMonthQty = new Date().getDate();
+                let BillingDateViz = this._GetBillingDateViz();
+
+                let DaysByMonthQty = Math.round((BillingDateViz.DateTo - BillingDateViz.DateFrom) / (24 * 60 * 60 * 1000));
+
+                DaysByMonthQty = DaysByMonthQty + 1;
 
                 for (let index = 0; index < DaysByMonthQty; index++) {
 
                     let TotalBillDaily = {};
-                    let day = index + 1;
 
-                    let oDateToCalculate = new Date(new Date().getFullYear(), new Date().getMonth(), day)
+                    let oDateToCalculate = new Date(BillingDateViz.DateFrom)
 
                     const oDateFormatComplete = sap.ui.core.format.DateFormat.getDateInstance({
                         pattern: "yyyy-MM-dd",
@@ -326,6 +445,8 @@ sap.ui.define([
                     TotalBillDaily.TotalValue = Math.trunc(TotalBillDaily.TotalValue);
 
                     aTotalBillDaily.push(TotalBillDaily)
+
+                    oDateToCalculate = oDateFormatComplete.format(new Date(BillingDateViz.DateFrom.setDate(BillingDateViz.DateFrom.getDate() + 1)));
 
                 }
 
@@ -372,16 +493,10 @@ sap.ui.define([
                 let MonthlyReturns = 0.00;
                 let MonthlyRevenue = 0.00;
                 let TotalMonthlyRevenue = 0.00;
-                const oDateFormat = sap.ui.core.format.DateFormat.getDateInstance({
-                    pattern: "yyyy-MM-dd",
-                    UTC: true
-                });
-                let oDateTo = oDateFormat.format(new Date());
-                let oDateFrom = oDateFormat.format(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
 
 
                 let aReturnsBillMonthly = aBillingFilterBU.filter(function (BillingByBU) {
-                    return (BillingByBU.BusinessUnit == BussinessUnit && BillingByBU.DocCategory == "H" && BillingByBU.BillingDate >= oDateFrom && BillingByBU.BillingDate <= oDateTo);
+                    return (BillingByBU.BusinessUnit == BussinessUnit && BillingByBU.DocCategory == "H")
                 });
 
                 aReturnsBillMonthly.forEach(ReturnsBillMonthly => {
@@ -393,7 +508,7 @@ sap.ui.define([
 
 
                 let aRevenueBillMonthly = aBillingFilterBU.filter(function (BillingByBU) {
-                    return (BillingByBU.BusinessUnit == BussinessUnit && BillingByBU.DocCategory != "H" && BillingByBU.BillingDate >= oDateFrom && BillingByBU.BillingDate <= oDateTo);
+                    return (BillingByBU.BusinessUnit == BussinessUnit && BillingByBU.DocCategory != "H")
                 });
 
                 aRevenueBillMonthly.forEach(RevenueBillMonthly => {
@@ -425,20 +540,8 @@ sap.ui.define([
 
                 let DailyReturns = 0.00;
 
-                //let CurrentDay = new Date()
-                //const oDateFormat = sap.ui.core.format.DateFormat.getDateInstance({
-                //    pattern: "yyyy-MM-dd",
-                //    UTC: true
-                //});
-                //CurrentDay = oDateFormat.format(new Date(CurrentDay))
-
-                let aFiltersBlock = [];
-                this.pushDateControlFilter("BillingDateFilter", "BillingDate", aFiltersBlock);
-
-                let aBillingFilterDate = this._ManualFilterArray(aBillingFilterBU, aFiltersBlock)
-
-                let aBillingBillDay = aBillingFilterDate.filter(function (BillingByBU) {
-                    return (BillingByBU.BusinessUnit == BussinessUnit //&& BillingByBU.BillingDate == CurrentDay
+                let aBillingBillDay = aBillingFilterBU.filter(function (BillingByBU) {
+                    return (BillingByBU.BusinessUnit == BussinessUnit
                         && BillingByBU.DocCategory != "H");
 
                 });
@@ -458,14 +561,16 @@ sap.ui.define([
             _getTotalBillDaily: function (aBillingFilterBU, BussinessUnit) {
                 let aTotalBillDaily = []
 
-                let DaysByMonthQty = new Date().getDate();
+                let BillingDateViz = this._GetBillingDateViz();
+
+                let DaysByMonthQty = BillingDateViz.DateTo.getDate();
 
                 for (let index = 0; index < DaysByMonthQty; index++) {
 
                     let TotalBillDaily = {};
                     let day = index + 1;
 
-                    let oDateToCalculate = new Date(new Date().getFullYear(), new Date().getMonth(), day)
+                    let oDateToCalculate = new Date(BillingDateViz.DateTo.getFullYear(), BillingDateViz.DateTo.getMonth(), day)
 
                     const oDateFormatComplete = sap.ui.core.format.DateFormat.getDateInstance({
                         pattern: "yyyy-MM-dd",
@@ -520,19 +625,8 @@ sap.ui.define([
 
                 let DailyRevenue = 0.00;
 
-                // let CurrentDay = new Date()
-                //const oDateFormat = sap.ui.core.format.DateFormat.getDateInstance({
-                //    pattern: "yyyy-MM-dd",
-                //    UTC: true
-                //});
-                // CurrentDay = oDateFormat.format(new Date(CurrentDay))
-                let aFiltersBlock = [];
-                this.pushDateControlFilter("BillingDateFilter", "BillingDate", aFiltersBlock);
-
-                let aBillingFilterDate = this._ManualFilterArray(aBillingFilterBU, aFiltersBlock)
-
-                let aBillingBillDay = aBillingFilterDate.filter(function (BillingByBU) {
-                    return (BillingByBU.BusinessUnit == BussinessUnit //&& BillingByBU.BillingDate == CurrentDay
+                let aBillingBillDay = aBillingFilterBU.filter(function (BillingByBU) {
+                    return (BillingByBU.BusinessUnit == BussinessUnit
                         && BillingByBU.DocCategory == "H");
 
                 });
