@@ -23,7 +23,7 @@ sap.ui.define([
 
                 let filter = this.getView().byId("BusinessUnitFilter")
 
-                let aInitialBusinessUnit = ["B2B", "B2C", "B2FLEET", "OHT", "SPI", "SPU", "SPX"]
+                let aInitialBusinessUnit = ["B2B", "B2C", "B2FLEET", "OHT", "SPI", "SPU", "SPX", "GP ATACADO"]
                 filter._oMultiComboBox.setSelectedKeys(aInitialBusinessUnit)
 
             },
